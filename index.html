@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智铣云课 · 数控铣加工编程与实操教学训练平台</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root{
+    --bg-base:#0A0F1C;
+    --bg-panel:#111827;
+    --bg-elev:#1A2234;
+    --bg-elev2:#222B40;
+    --border:#2A3550;
+    --border-soft:#1F2A44;
+    --text-1:#E6EAF2;
+    --text-2:#9CA8BD;
+    --text-3:#64748B;
+    --brand:#3B82F6;
+    --brand-2:#06B6D4;
+    --brand-glow:rgba(59,130,246,.35);
+    --warn:#F59E0B;
+    --danger:#EF4444;
+    --success:#10B981;
+    --cnc:#22D3EE;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg-base);color:var(--text-1);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#2A3550;border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:#3B82F6}
+  .app-bg{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(6,182,212,.06), transparent 60%),
+      var(--bg-base);
+  }
+  .grid-bg{
+    background-image:
+      linear-gradient(rgba(59,130,246,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:var(--text-2);font-size:14px;font-weight:500;cursor:pointer;transition:all .18s ease;position:relative}
+  .nav-item:hover{background:rgba(59,130,246,.08);color:var(--text-1)}
+  .nav-item.active{background:linear-gradient(90deg,rgba(59,130,246,.18),rgba(59,130,246,.04));color:#fff}
+  .nav-item.active::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:2px;background:linear-gradient(180deg,#3B82F6,#06B6D4);box-shadow:0 0 12px var(--brand-glow)}
+  .nav-item.active .ic{color:#3B82F6}
+  .ic{width:18px;height:18px;flex-shrink:0;color:var(--text-3)}
+  .card{background:var(--bg-panel);border:1px solid var(--border-soft);border-radius:14px}
+  .card-elev{background:var(--bg-elev);border:1px solid var(--border);border-radius:14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em}
+  .chip-brand{background:rgba(59,130,246,.14);color:#60A5FA;border:1px solid rgba(59,130,246,.3)}
+  .chip-success{background:rgba(16,185,129,.14);color:#34D399;border:1px solid rgba(16,185,129,.3)}
+  .chip-warn{background:rgba(245,158,11,.14);color:#FBBF24;border:1px solid rgba(245,158,11,.3)}
+  .chip-danger{background:rgba(239,68,68,.14);color:#F87171;border:1px solid rgba(239,68,68,.3)}
+  .chip-neutral{background:rgba(148,163,184,.1);color:#94A3B8;border:1px solid rgba(148,163,184,.2)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:1px solid transparent}
+  .btn-primary{background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.35)}
+  .btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.04);color:var(--text-1);border-color:var(--border)}
+  .btn-ghost:hover{background:rgba(255,255,255,.08)}
+  .btn-danger{background:rgba(239,68,68,.12);color:#F87171;border-color:rgba(239,68,68,.35)}
+  .btn-danger:hover{background:rgba(239,68,68,.22)}
+  .stat-num{font-family:'JetBrains Mono';font-weight:700;letter-spacing:-.02em}
+  .glow-line{height:1px;background:linear-gradient(90deg,transparent,rgba(59,130,246,.5),transparent)}
+  .page{display:none;animation:fade .35s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .panel-key{background:linear-gradient(180deg,#2A3550,#1A2234);border:1px solid #3B4666;border-radius:7px;color:#E6EAF2;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .1s;box-shadow:0 2px 0 #0A0F1C, inset 0 1px 0 rgba(255,255,255,.06);user-select:none}
+  .panel-key:hover{background:linear-gradient(180deg,#33405E,#212C45)}
+  .panel-key:active,.panel-key.pressed{background:linear-gradient(180deg,#3B82F6,#1D4ED8);color:#fff;box-shadow:0 0 0 #0A0F1C, inset 0 1px 0 rgba(255,255,255,.2),0 0 14px rgba(59,130,246,.6);transform:translateY(1px)}
+  .panel-key.soft{background:linear-gradient(180deg,#3F4A6A,#2A3450)}
+  .panel-key.warn{background:linear-gradient(180deg,#F59E0B,#D97706);color:#1A1206;border-color:#B45309}
+  .panel-key.warn:active,.panel-key.warn.pressed{background:linear-gradient(180deg,#FBBF24,#F59E0B);box-shadow:0 0 14px rgba(245,158,11,.7)}
+  .panel-key.danger{background:linear-gradient(180deg,#EF4444,#B91C1C);color:#fff;border-color:#7F1D1D}
+  .led{width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:0 0 6px currentColor}
+  .led-on{color:#22D3EE;background:#22D3EE}
+  .led-off{color:#334155;background:#334155;box-shadow:none}
+  .led-warn{color:#F59E0B;background:#F59E0B}
+  .led-danger{color:#EF4444;background:#EF4444}
+  .seg{display:flex;background:#0A0F1C;border:1px solid #2A3550;border-radius:8px;padding:3px;gap:2px}
+  .seg-item{padding:5px 12px;font-size:12px;font-weight:600;color:var(--text-2);border-radius:6px;cursor:pointer;transition:all .15s}
+  .seg-item:hover{color:var(--text-1)}
+  .seg-item.active{background:linear-gradient(135deg,#3B82F6,#2563EB);color:#fff;box-shadow:0 0 12px rgba(59,130,246,.4)}
+  .crt-screen{background:radial-gradient(ellipse at center,#0A1F1A 0%,#051210 100%);border:2px solid #1F3A36;border-radius:6px;color:#22D3EE;font-family:'JetBrains Mono';text-shadow:0 0 6px rgba(34,211,238,.5);box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 0 0 1px rgba(34,211,238,.1)}
+  .scrollbar-thin::-webkit-scrollbar{width:6px}
+  .accent-bar{width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,#3B82F6,#06B6D4)}
+  .progress-track{height:6px;background:#1F2A44;border-radius:3px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#3B82F6,#06B6D4);border-radius:3px;box-shadow:0 0 8px rgba(59,130,246,.5)}
+  .ring{transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+  .ring .bg{stroke:#1F2A44}
+  .ring .fg{stroke:url(#ringGrad);transition:stroke-dashoffset .6s ease}
+  .knob{background:radial-gradient(circle at 30% 30%,#3B4666,#1A2234);border:2px solid #2A3550;border-radius:50%;cursor:grab;box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 2px 4px rgba(255,255,255,.08);position:relative}
+  .knob::after{content:"";position:absolute;top:6px;left:50%;width:3px;height:14px;background:#3B82F6;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 8px #3B82F6}
+  .tline{position:relative;padding-left:22px}
+  .tline::before{content:"";position:absolute;left:6px;top:18px;bottom:-4px;width:1px;background:var(--border)}
+  .tline:last-child::before{display:none}
+  .tdot{position:absolute;left:0;top:4px;width:13px;height:13px;border-radius:50%;border:2px solid;background:var(--bg-base)}
+  .blink{animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .pulse-ring{animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}70%{box-shadow:0 0 0 12px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+  .tooltip-host{position:relative}
+  .tooltip-host:hover .tooltip{opacity:1;transform:translateY(0);pointer-events:auto}
+  .tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);background:#0A0F1C;border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-size:12px;color:var(--text-1);white-space:nowrap;opacity:0;pointer-events:none;transition:.18s;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .tooltip::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--border)}
+  .photo-hotspot{position:absolute;width:18px;height:18px;border-radius:50%;background:rgba(59,130,246,.85);border:2px solid #fff;box-shadow:0 0 0 4px rgba(59,130,246,.25),0 0 16px rgba(59,130,246,.6);cursor:pointer;transition:all .2s;z-index:10;animation:hotspotPulse 2s infinite}
+  .photo-hotspot:hover{transform:scale(1.25);background:#EF4444;box-shadow:0 0 0 6px rgba(239,68,68,.25),0 0 20px rgba(239,68,68,.7)}
+  .photo-hotspot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(59,130,246,.4);animation:hotspotRipple 2s infinite}
+  @keyframes hotspotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes hotspotRipple{0%{transform:scale(.8);opacity:1}100%{transform:scale(2);opacity:0}}
+  .panel-view{animation:fade .3s ease}
+  .panel-view.hidden{display:none}
+</style>
+</head>
+<body class="app-bg">
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ===== 侧边导航 ===== -->
+  <aside class="w-[244px] flex-shrink-0 bg-[var(--bg-panel)] border-r border-[var(--border-soft)] flex flex-col">
+    <!-- Logo -->
+    <div class="px-5 pt-5 pb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/30">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v4H3z"/><path d="M5 7v10a2 2 0 002 2h10a2 2 0 002-2V7"/><path d="M9 13h6"/><circle cx="12" cy="16" r="1.5"/></svg>
+        </div>
+        <div>
+          <div class="text-[15px] font-bold tracking-tight text-white">智铣云课</div>
+          <div class="text-[10px] text-[var(--text-3)] tracking-wider mono">CNC MILLING EDU v2.0</div>
+        </div>
+      </div>
+    </div>
+    <div class="glow-line mx-4"></div>
+
+    <!-- 导航 -->
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <div class="px-3 mb-2 text-[10px] font-bold text-[var(--text-3)] tracking-widest">学习中心</div>
+      <div class="nav-item active" data-page="dashboard"><i data-lucide="layout-dashboard" class="ic"></i><span>教学总览</span></div>
+      <div class="nav-item" data-page="editor"><i data-lucide="code-2" class="ic"></i><span>编程与对比</span><span class="ml-auto chip chip-brand">5系统</span></div>
+      <div class="nav-item" data-page="panel"><i data-lucide="keyboard" class="ic"></i><span>面板仿真</span></div>
+      <div class="nav-item" data-page="sim3d"><i data-lucide="box" class="ic"></i><span>3D 加工仿真</span><span class="ml-auto chip chip-warn">核心</span></div>
+      <div class="nav-item" data-page="exam"><i data-lucide="clipboard-check" class="ic"></i><span>考核与评价</span></div>
+
+      <div class="px-3 mb-2 mt-5 text-[10px] font-bold text-[var(--text-3)] tracking-widest">协同教学</div>
+      <div class="nav-item" data-page="collab"><i data-lucide="users" class="ic"></i><span>课堂协同</span><span class="ml-auto w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34D399]"></span></div>
+      <div class="nav-item" data-page="library"><i data-lucide="library" class="ic"></i><span>案例库</span></div>
+      <div class="nav-item" data-page="settings"><i data-lucide="settings" class="ic"></i><span>系统设置</span></div>
+    </nav>
+
+    <!-- 当前机床系统 -->
+    <div class="mx-3 mb-3 p-3 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-elev)]">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="led led-on"></span>
+        <span class="text-[11px] text-[var(--text-3)] uppercase tracking-wider mono">当前机床系统</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-bold text-white">GSK 25iM-H</div>
+          <div class="text-[11px] text-[var(--text-2)]">VMC-640 铣加工中心</div>
+        </div>
+        <button class="btn btn-ghost !p-1.5"><i data-lucide="repeat" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </div>
+
+    <!-- 用户信息 -->
+    <div class="px-4 py-3 border-t border-[var(--border-soft)] flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-sm font-bold text-white">凌</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13px] font-semibold text-white truncate">凌伯杰 · 教师</div>
+        <div class="text-[11px] text-[var(--text-3)] truncate">广东石油化工学院</div>
+      </div>
+      <i data-lucide="log-out" class="w-4 h-4 text-[var(--text-3)] cursor-pointer hover:text-white"></i>
+    </div>
+  </aside>
+
+  <!-- ===== 主区域 ===== -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- 顶部栏 -->
+    <header class="h-16 flex-shrink-0 bg-[var(--bg-panel)]/70 backdrop-blur border-b border-[var(--border-soft)] flex items-center px-6 gap-4">
+      <div class="flex items-center gap-3">
+        <h1 id="pageTitle" class="text-lg font-bold text-white">教学总览</h1>
+        <span id="pageSub" class="text-xs text-[var(--text-3)] mono hidden md:inline">/ DASHBOARD</span>
+      </div>
+      <div class="flex-1"></div>
+
+      <!-- 协同状态 -->
+      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--bg-elev)] border border-[var(--border-soft)]">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 blink"></span>
+        <span class="text-xs text-[var(--text-2)]">课堂在线</span>
+        <span class="text-xs font-semibold text-white mono">36</span>
+        <span class="text-xs text-[var(--text-3)]">学生</span>
+      </div>
+
+      <!-- 系统切换 -->
+      <div class="seg hidden lg:flex">
+        <div class="seg-item active">GSK 25iM-H</div>
+        <div class="seg-item">FANUC 0i-MF</div>
+        <div class="seg-item">SIEMENS 828D</div>
+        <div class="seg-item">华中HNC-8</div>
+      </div>
+
+      <button class="btn btn-ghost"><i data-lucide="bell" class="w-4 h-4"></i><span class="chip chip-danger !px-1.5 !py-0">3</span></button>
+      <button class="btn btn-primary"><i data-lucide="radio" class="w-4 h-4"></i>开始同屏广播</button>
+    </header>
+
+    <!-- 内容区域 -->
+    <main class="flex-1 overflow-y-auto grid-bg">
+      <div class="max-w-[1500px] mx-auto p-6">
+
+        <!-- ============ 页面1: 教学总览 ============ -->
+        <section id="page-dashboard" class="page active">
+          <!-- 欢迎与学习路径 -->
+          <div class="grid grid-cols-12 gap-5 mb-5">
+            <!-- 欢迎卡 -->
+            <div class="col-span-12 lg:col-span-8 card p-6 relative overflow-hidden">
+              <div class="absolute top-0 right-0 w-72 h-72 bg-blue-500/10 blur-3xl rounded-full -mr-20 -mt-20"></div>
+              <div class="relative">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="chip chip-brand"><i data-lucide="sparkles" class="w-3 h-3"></i>AI 助教已就绪</span>
+                  <span class="chip chip-success">第 12 教学周</span>
+                </div>
+                <h2 class="text-2xl font-bold text-white mb-2">凌老师，欢迎回到数控铣加工教学中心</h2>
+                <p class="text-sm text-[var(--text-2)] max-w-xl">基于 GSK 25iM-H 系统特征映射库，本月已完成 <span class="text-cyan-400 font-semibold mono">4</span> 个班级、<span class="text-cyan-400 font-semibold mono">132</span> 名学生的编程与仿真实训。今日有 <span class="text-amber-400 font-semibold">3</span> 名学生在对刀流程需要指导。</p>
+                <div class="flex flex-wrap items-center gap-2 mt-5">
+                  <button class="btn btn-primary"><i data-lucide="play" class="w-4 h-4"></i>继续上次课程</button>
+                  <button class="btn btn-ghost"><i data-lucide="file-up" class="w-4 h-4"></i>上传 CAM 文件</button>
+                  <button class="btn btn-ghost"><i data-lucide="users" class="w-4 h-4"></i>创建协同课堂</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 五步学习路径 -->
+            <div class="col-span-12 lg:col-span-4 card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="accent-bar"></span>学习路径</h3>
+                <span class="text-[11px] text-[var(--text-3)] mono">5 STAGES</span>
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-[11px] font-bold text-emerald-300">✓</div>
+                  <div class="flex-1"><div class="text-xs text-white font-medium">基础理论</div><div class="progress-track mt-1.5"><div class="progress-fill" style="width:100%"></div></div></div>
+                  <span class="text-[11px] text-emerald-300 mono">100%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-[11px] font-bold text-emerald-300">✓</div>
+                  <div class="flex-1"><div class="text-xs text-white font-medium">编程练习</div><div class="progress-track mt-1.5"><div class="progress-fill" style="width:88%"></div></div></div>
+                  <span class="text-[11px] text-emerald-300 mono">88%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-full bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-[11px] font-bold text-blue-300">3</div>
+                  <div class="flex-1"><div class="text-xs text-white font-medium">面板模拟 <span class="text-[10px] text-blue-300">进行中</span></div><div class="progress-track mt-1.5"><div class="progress-fill" style="width:62%"></div></div></div>
+                  <span class="text-[11px] text-blue-300 mono">62%</span>
+                </div>
+                <div class="flex items-center gap-3 opacity-60">
+                  <div class="w-7 h-7 rounded-full bg-slate-500/10 border border-slate-600/40 flex items-center justify-center text-[11px] font-bold text-slate-400">4</div>
+                  <div class="flex-1"><div class="text-xs text-white font-medium">3D 仿真实操</div><div class="progress-track mt-1.5"><div class="progress-fill" style="width:18%;background:linear-gradient(90deg,#64748B,#475569)"></div></div></div>
+                  <span class="text-[11px] text-slate-400 mono">18%</span>
+                </div>
+                <div class="flex items-center gap-3 opacity-50">
+                  <div class="w-7 h-7 rounded-full bg-slate-500/10 border border-slate-600/40 flex items-center justify-center text-[11px] font-bold text-slate-400">5</div>
+                  <div class="flex-1"><div class="text-xs text-white font-medium">考核评测</div><div class="progress-track mt-1.5"></div></div>
+                  <span class="text-[11px] text-slate-500 mono">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 卡片 -->
+          <div class="grid grid-cols-12 gap-5 mb-5">
+            <div class="col-span-6 md:col-span-3 card p-5">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4 text-blue-400"></i></div>
+                <span class="chip chip-success">+8</span>
+              </div>
+              <div class="stat-num text-2xl text-white mt-3">132</div>
+              <div class="text-xs text-[var(--text-3)] mt-1">在训学生</div>
+            </div>
+            <div class="col-span-6 md:col-span-3 card p-5">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-lg bg-cyan-500/15 flex items-center justify-center"><i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i></div>
+                <span class="chip chip-brand">5 系统</span>
+              </div>
+              <div class="stat-num text-2xl text-white mt-3">1,847</div>
+              <div class="text-xs text-[var(--text-3)] mt-1">本月仿真次数</div>
+            </div>
+            <div class="col-span-6 md:col-span-3 card p-5">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i></div>
+                <span class="chip chip-success">92.4%</span>
+              </div>
+              <div class="stat-num text-2xl text-white mt-3">94.2<span class="text-sm text-[var(--text-3)]">分</span></div>
+              <div class="text-xs text-[var(--text-3)] mt-1">平均 SOP 评分</div>
+            </div>
+            <div class="col-span-6 md:col-span-3 card p-5">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i></div>
+                <span class="chip chip-warn">本周</span>
+              </div>
+              <div class="stat-num text-2xl text-white mt-3">23</div>
+              <div class="text-xs text-[var(--text-3)] mt-1">碰撞报警次数</div>
+            </div>
+          </div>
+
+          <!-- 推荐课程 + 多系统映射 -->
+          <div class="grid grid-cols-12 gap-5 mb-5">
+            <div class="col-span-12 lg:col-span-7 card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="accent-bar"></span>推荐课程</h3>
+                <button class="text-xs text-blue-400 hover:underline flex items-center gap-1">查看全部 <i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+              </div>
+              <div class="space-y-3">
+                <div class="card-elev p-4 flex items-center gap-4 hover:border-blue-500/40 transition cursor-pointer">
+                  <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="book-open" class="w-5 h-5 text-blue-400"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-white">G73 深孔钻循环指令精讲</span><span class="chip chip-brand">理论</span></div>
+                    <div class="text-xs text-[var(--text-3)]">基于系统特征映射库 · 5 系统参数差异对比 · 18 分钟</div>
+                  </div>
+                  <div class="text-right hidden md:block"><div class="text-xs text-[var(--text-3)]">完成率</div><div class="stat-num text-sm text-emerald-300">76%</div></div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-3)]"></i>
+                </div>
+                <div class="card-elev p-4 flex items-center gap-4 hover:border-blue-500/40 transition cursor-pointer">
+                  <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="keyboard" class="w-5 h-5 text-amber-400"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-white">试切法对刀全流程实操</span><span class="chip chip-warn">面板</span></div>
+                    <div class="text-xs text-[var(--text-3)]">GSK 25iM-H MDI 键盘 · 寻边器对刀 · 32 分钟</div>
+                  </div>
+                  <div class="text-right hidden md:block"><div class="text-xs text-[var(--text-3)]">完成率</div><div class="stat-num text-sm text-blue-300">42%</div></div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-3)]"></i>
+                </div>
+                <div class="card-elev p-4 flex items-center gap-4 hover:border-blue-500/40 transition cursor-pointer">
+                  <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-cyan-500/20 to-teal-500/20 border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="box" class="w-5 h-5 text-cyan-400"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-white">VMC-640 凸台零件仿真加工</span><span class="chip chip-success">3D仿真</span></div>
+                    <div class="text-xs text-[var(--text-3)]">Z-buffer 切削算法 · 刀具半径补偿 G41/G42 · 45 分钟</div>
+                  </div>
+                  <div class="text-right hidden md:block"><div class="text-xs text-[var(--text-3)]">完成率</div><div class="stat-num text-sm text-slate-400">0%</div></div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-3)]"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- 多系统指令对比预览 -->
+            <div class="col-span-12 lg:col-span-5 card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="accent-bar"></span>多系统指令映射预览</h3>
+                <span class="chip chip-brand">特征映射库</span>
+              </div>
+              <div class="text-[11px] text-[var(--text-3)] mb-2 mono">G73 深孔钻循环 · 跨系统参数差异</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead>
+                    <tr class="text-[var(--text-3)] border-b border-[var(--border-soft)]">
+                      <th class="text-left py-2 font-medium">系统</th>
+                      <th class="text-left py-2 font-medium">指令</th>
+                      <th class="text-left py-2 font-medium">Q 参数</th>
+                      <th class="text-left py-2 font-medium">Z 参数</th>
+                    </tr>
+                  </thead>
+                  <tbody class="mono">
+                    <tr class="border-b border-[var(--border-soft)]/50 bg-blue-500/5">
+                      <td class="py-2 text-white font-semibold">GSK 25iM-H</td>
+                      <td class="py-2 text-cyan-300">G73</td>
+                      <td class="py-2 text-amber-300">退刀量</td>
+                      <td class="py-2 text-amber-300">深度</td>
+                    </tr>
+                    <tr class="border-b border-[var(--border-soft)]/50">
+                      <td class="py-2 text-[var(--text-2)]">FANUC 0i-MF</td>
+                      <td class="py-2 text-cyan-300">G73</td>
+                      <td class="py-2 text-amber-300">退刀量</td>
+                      <td class="py-2 text-amber-300">深度</td>
+                    </tr>
+                    <tr class="border-b border-[var(--border-soft)]/50">
+                      <td class="py-2 text-[var(--text-2)]">SIEMENS 828D</td>
+                      <td class="py-2 text-fuchsia-300">CYCLE83</td>
+                      <td class="py-2 text-amber-300">DPR1</td>
+                      <td class="py-2 text-amber-300">Z0</td>
+                    </tr>
+                    <tr class="border-b border-[var(--border-soft)]/50">
+                      <td class="py-2 text-[var(--text-2)]">华中 HNC-8</td>
+                      <td class="py-2 text-cyan-300">G73</td>
+                      <td class="py-2 text-amber-300">退刀量</td>
+                      <td class="py-2 text-amber-300">深度</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 text-[var(--text-2)]">通用数控铣</td>
+                      <td class="py-2 text-cyan-300">G83</td>
+                      <td class="py-2 text-amber-300">每次切深</td>
+                      <td class="py-2 text-amber-300">最终深度</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <button class="btn btn-ghost w-full mt-4 justify-center"><i data-lucide="git-compare" class="w-4 h-4"></i>进入完整对比编辑器</button>
+            </div>
+          </div>
+
+          <!-- 最近练习 -->
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="accent-bar"></span>最近练习记录</h3>
+              <div class="flex items-center gap-2">
+                <button class="btn btn-ghost !py-1 !px-2.5 !text-xs"><i data-lucide="filter" class="w-3 h-3"></i>筛选</button>
+                <button class="btn btn-ghost !py-1 !px-2.5 !text-xs"><i data-lucide="download" class="w-3 h-3"></i>导出</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-[var(--text-3)] text-xs border-b border-[var(--border-soft)]">
+                    <th class="text-left py-3 px-2 font-medium">学生</th>
+                    <th class="text-left py-3 px-2 font-medium">练习项目</th>
+                    <th class="text-left py-3 px-2 font-medium">系统</th>
+                    <th class="text-left py-3 px-2 font-medium">类型</th>
+                    <th class="text-left py-3 px-2 font-medium">成绩</th>
+                    <th class="text-left py-3 px-2 font-medium">碰撞</th>
+                    <th class="text-left py-3 px-2 font-medium">时间</th>
+                    <th class="text-left py-3 px-2 font-medium">状态</th>
+                  </tr>
+                </thead>
+                <tbody id="recentTable" class="text-[13px]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 页面2: 编程与对比 ============ -->
+        <section id="page-editor" class="page">
+          <!-- 内容由 JS 注入以保持文件可读性 -->
+          <div id="editorRoot"></div>
+        </section>
+
+        <!-- ============ 页面3: 面板仿真 ============ -->
+        <section id="page-panel" class="page">
+          <div id="panelRoot"></div>
+        </section>
+
+        <!-- ============ 页面4: 3D仿真 ============ -->
+        <section id="page-sim3d" class="page">
+          <div id="sim3dRoot"></div>
+        </section>
+
+        <!-- ============ 页面5: 考核评价 ============ -->
+        <section id="page-exam" class="page">
+          <div id="examRoot"></div>
+        </section>
+
+        <!-- 其他占位页 -->
+        <section id="page-collab" class="page"><div class="card p-10 text-center text-[var(--text-3)]">协同课堂页面 · 已在「考核评价」中集成预览</div></section>
+        <section id="page-library" class="page"><div class="card p-10 text-center text-[var(--text-3)]">案例库 · 86 个数控铣教学案例 · 待入库</div></section>
+        <section id="page-settings" class="page"><div class="card p-10 text-center text-[var(--text-3)]">系统设置</div></section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 报警 Toast 容器 -->
+<div id="toastWrap" class="fixed top-20 right-6 z-[100] space-y-2"></div>
+
+<script>
+  // ===== 页面切换 =====
+  const PAGE_META = {
+    dashboard:['教学总览','/ DASHBOARD'],
+    editor:['编程与多系统对比','/ CODE EDITOR · MAPPING'],
+    panel:['GSK 25iM-H 面板仿真','/ PANEL SIMULATION'],
+    sim3d:['3D 加工仿真','/ 3D SIMULATION · Z-BUFFER'],
+    exam:['考核与评价','/ ASSESSMENT'],
+    collab:['课堂协同','/ COLLABORATION'],
+    library:['案例库','/ CASE LIBRARY'],
+    settings:['系统设置','/ SETTINGS'],
+  };
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+      n.classList.add('active');
+      const p=n.dataset.page;
+      document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));
+      document.getElementById('page-'+p).classList.add('active');
+      const [t,s]=PAGE_META[p]||['',''];
+      document.getElementById('pageTitle').textContent=t;
+      document.getElementById('pageSub').textContent=s;
+      if(p==='editor') initEditor();
+      if(p==='panel') initPanel();
+      if(p==='sim3d') initSim3D();
+      if(p==='exam') initExam();
+    });
+  });
+
+  // ===== 最近练习记录数据 =====
+  const RECENT=[
+    {name:'陈思远',avatar:'#3B82F6',proj:'凸台零件铣削',sys:'GSK 25iM-H',type:'3D仿真',score:96,collision:0,time:'5分钟前',status:'优秀'},
+    {name:'林婉清',avatar:'#06B6D4',proj:'试切法对刀',sys:'GSK 25iM-H',type:'面板操作',score:88,collision:0,time:'12分钟前',status:'通过'},
+    {name:'黄子豪',avatar:'#F59E0B',proj:'G73深孔钻循环',sys:'FANUC 0i-MF',type:'编程练习',score:72,collision:2,time:'28分钟前',status:'需指导'},
+    {name:'王雨桐',avatar:'#10B981',proj:'凸轮轮廓加工',sys:'SIEMENS 828D',type:'3D仿真',score:91,collision:1,time:'1小时前',status:'优秀'},
+    {name:'赵子墨',avatar:'#8B5CF6',proj:'刀具半径补偿',sys:'华中HNC-8',type:'编程练习',score:64,collision:3,time:'2小时前',status:'未通过'},
+    {name:'李梓涵',avatar:'#EC4899',proj:'多孔钻削加工',sys:'GSK 25iM-H',type:'3D仿真',score:84,collision:0,time:'3小时前',status:'通过'},
+  ];
+  const tb=document.getElementById('recentTable');
+  tb.innerHTML=RECENT.map(r=>`
+    <tr class="border-b border-[var(--border-soft)]/40 hover:bg-white/[.02]">
+      <td class="py-2.5 px-2"><div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white" style="background:${r.avatar}">${r.name[0]}</div><span class="text-white">${r.name}</span></div></td>
+      <td class="py-2.5 px-2 text-[var(--text-2)]">${r.proj}</td>
+      <td class="py-2.5 px-2 mono text-cyan-300 text-xs">${r.sys}</td>
+      <td class="py-2.5 px-2"><span class="chip chip-neutral">${r.type}</span></td>
+      <td class="py-2.5 px-2"><span class="stat-num text-white">${r.score}</span><span class="text-[var(--text-3)] text-xs">分</span></td>
+      <td class="py-2.5 px-2">${r.collision===0?'<span class="text-emerald-400 mono text-xs">0</span>':`<span class="text-amber-400 mono text-xs">${r.collision}</span>`}</td>
+      <td class="py-2.5 px-2 text-[var(--text-3)] text-xs">${r.time}</td>
+      <td class="py-2.5 px-2">${r.status==='优秀'?'<span class="chip chip-success">优秀</span>':r.status==='通过'?'<span class="chip chip-brand">通过</span>':r.status==='需指导'?'<span class="chip chip-warn">需指导</span>':'<span class="chip chip-danger">未通过</span>'}</td>
+    </tr>
+  `).join('');
+
+  // ===== Toast 报警 =====
+  function toast(type,msg,sub){
+    const colors={danger:['#EF4444','#F87171'],warn:['#F59E0B','#FBBF24'],info:['#3B82F6','#60A5FA'],success:['#10B981','#34D399']};
+    const[c1,c2]=colors[type]||colors.info;
+    const icons={danger:'alert-octagon',warn:'alert-triangle',info:'info',success:'check-circle-2'};
+    const el=document.createElement('div');
+    el.className='card p-3.5 flex items-start gap-3 min-w-[320px] max-w-[420px] shadow-2xl';
+    el.style.borderLeft=`3px solid ${c1}`;
+    el.style.animation='fade .3s';
+    el.innerHTML=`
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${c1}22"><i data-lucide="${icons[type]}" class="w-4 h-4" style="color:${c2}"></i></div>
+      <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-white">${msg}</div>${sub?`<div class="text-xs text-[var(--text-3)] mt-0.5">${sub}</div>`:''}</div>
+      <i data-lucide="x" class="w-4 h-4 text-[var(--text-3)] cursor-pointer hover:text-white" onclick="this.parentElement.remove()"></i>
+    `;
+    document.getElementById('toastWrap').appendChild(el);
+    lucide.createIcons();
+    setTimeout(()=>el.remove(),6000);
+  }
+
+  // 占位初始化函数
+  let editorInited=false,panelInited=false,sim3dInited=false,examInited=false;
+</script>
+
+<!-- 各页面脚本将分文件加载 -->
+<script src="./editor.js"></script>
+<script src="./panel.js"></script>
+<script src="./sim3d.js"></script>
+<script src="./exam.js"></script>
+
+<script>
+  lucide.createIcons();
+  // 启动后短暂提示
+  setTimeout(()=>{
+    toast('info','系统特征映射库已加载','GSK 25iM-H / FANUC / SIEMENS / 华中 / 通用 — 5 系统就绪');
+  },800);
+</script>
+</body>
+</html>
